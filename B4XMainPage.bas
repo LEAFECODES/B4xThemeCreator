@@ -41,7 +41,7 @@ Sub Class_Globals
 End Sub
 
 Public Sub Initialize
-'	B4XPages.GetManager.LogEvents = True
+	' Initialize the application
 End Sub
 
 'This event will be called once, before the page becomes visible.
@@ -53,6 +53,9 @@ Private Sub B4XPage_Created (Root1 As B4XView)
 	InitializeColorPresets
 	InitializeUIFixed
 	LoadPreset("vibrantink")
+	
+	' Test color conversion for debugging
+	TestColorConversion
 End Sub
 
 'You can see the list of page related events in the B4XPagesManager object. The event name is B4XPage.
@@ -155,72 +158,19 @@ Sub LoadPreset(presetName As String)
 	UpdatePreview
 End Sub
 
-' Option 2: Alternative approach using a key mapping function
-'Sub LoadPresetWithMapping(presetName As String)
-'	Dim preset As Map
-'	Select presetName.ToLowerCase
-'		Case "vibrantink"
-'			preset = VibrantInkPreset
-'		Case "dark"
-'			preset = DarkPreset
-'		Case "light"
-'			preset = LightPreset
-'		Case Else
-'			Return
-'	End Select
-'	
-'	For Each key As String In preset.Keys
-'		Dim cp As ColorPicker = GetColorPickerByKey(key)
-'		If cp <> Null Then
-'			Dim colorInt As Int = preset.Get(key)
-'			SetColorPickerColor(cp, colorInt)
-'		End If
-'	Next
-'	
-'	UpdatePreview
-'End Sub
 
 
 
 
-'Sub InitializeUI
-'	ColorPickers.Initialize
-'	
-'	Log("BgColor initial: " & cpBgColor.SelectedColor)
-'	
-'	' Store the ColorPicker OBJECTS in the map, not their values
-'	ColorPickers.Put("bg-color", cpBgColor.SelectedColor)
-'	ColorPickers.Put("text-color", cpTextColor.SelectedColor)
-'	ColorPickers.Put("line-numbers-color", cpLineNumbersColor.SelectedColor)
-'	ColorPickers.Put("line-numbers-bg", cpLineNumbersBg.SelectedColor)
-'	ColorPickers.Put("comment-color", cpCommentColor.SelectedColor)
-'	ColorPickers.Put("keyword-color", cpKeywordColor.SelectedColor)
-'	ColorPickers.Put("string-color", cpStringColor.SelectedColor)
-'	ColorPickers.Put("number-color", cpNumberColor.SelectedColor)
-'	ColorPickers.Put("mytype-color", cpTypeColor.SelectedColor)
-'	ColorPickers.Put("identifier-color", cpIdentifierColor.SelectedColor)
-'	ColorPickers.Put("operator-color", cpOperatorColor.SelectedColor)
-'	
-'	' Set initial preview
-'	UpdatePreview
-'	
-'	' Add event handlers for color pickers
-''	For Each key As String In ColorPickers.Keys
-''		Dim cp As ColorPicker = ColorPickers.Get(key)
-''		cp.Tag = key
-''	Next
-'	LogColor(ColorPickers.Get("bg-color"),xui.Color_Green)
-'
-'End Sub
+
+
 
 
 ' Option 3: Fix your existing ColorPickers Map to use the correct mapping
 Sub InitializeUIFixed
 	ColorPickers.Initialize
 	
-'	Log("BgColor initial: " & cpBgColor.SelectedColor)
-	
-	' Map preset keys to actual ColorPicker objects (this was the original issue)
+	' Map preset keys to actual ColorPicker objects
 	ColorPickers.Put("bg-color", cpBgColor.SelectedColor)
 	ColorPickers.Put("text-color", cpTextColor.SelectedColor)
 	ColorPickers.Put("line-numbers-color", cpLineNumbersColor.SelectedColor)
@@ -250,40 +200,22 @@ Sub InitializeUIFixed
 	cpOperatorColor.Tag = "operator-color"
 End Sub
 
-' Your original LoadPreset should now work correctly if you use InitializeUIFixed
-'Sub LoadPresetOriginal(presetName As String)
-'	Dim preset As Map
-'	Select presetName.ToLowerCase
-'		Case "vibrantink"
-'			preset = VibrantInkPreset
-'		Case "dark"
-'			preset = DarkPreset
-'		Case "light"
-'			preset = LightPreset
-'		Case Else
-'			Return
-'	End Select
-'	
-'	For Each key As String In preset.Keys
-'		If ColorPickers.ContainsKey(key) Then
-'			Dim cp As ColorPicker = ColorPickers.Get(key)
-'			Dim colorInt As Int = preset.Get(key)
-'			
-'			' Convert integer color to JavaFX Color object
-'			SetColorPickerColor(cp, colorInt)
-'		End If
-'	Next
-'	
-'	UpdatePreview
-'End Sub
+
 
 
 
 Private Sub ColorPicker_ValueChanged (Value As Paint)
-'	Log(Value)
 	Try
 		Dim cp As ColorPicker = Sender
-'		Log("Color picker changed: " & cp.Tag)
+		
+		' Debug: Log background color specifically
+		If cp = cpBgColor Then
+			Log("Background color changed!")
+			Dim bgColorInt As Int = GetColorPickerValue(cpBgColor)
+			Log("Background color integer: 0x" & IntToHex32(bgColorInt))
+			Dim bgColorB4X As String = ColorToB4X(bgColorInt)
+			Log("Background color B4X format: " & bgColorB4X)
+		End If
 		
 		' Update the preview when any color changes
 		UpdatePreview
@@ -326,7 +258,6 @@ Sub UpdatePreview
 		
 		' Log the values to debug
 		'Log("BgColor hex: " & bgColor)
-'		Log("TextColor hex: " & textColor)
 		
 		' Create HTML content with syntax highlighting
 		Dim htmlContent As String = $"<!DOCTYPE html>
@@ -430,14 +361,22 @@ Sub GetColorPickerValue(cp As ColorPicker) As Int
 		Dim blue As Double = jo.RunMethod("getBlue", Null)
 		Dim opacity As Double = jo.RunMethod("getOpacity", Null)
 		
+		' Debug logging
+		Log("Raw color values - R:" & red & " G:" & green & " B:" & blue & " A:" & opacity)
+		
 		' Convert to 0-255 range and combine into ARGB integer
 		Dim r As Int = red * 255
 		Dim g As Int = green * 255
 		Dim b As Int = blue * 255
 		Dim a As Int = opacity * 255
 		
+		' Debug logging
+		Log("Converted color values - R:" & r & " G:" & g & " B:" & b & " A:" & a)
+		
 		' Combine ARGB values into single integer
 		Dim colorInt As Int = Bit.Or(Bit.ShiftLeft(a, 24), Bit.Or(Bit.ShiftLeft(r, 16), Bit.Or(Bit.ShiftLeft(g, 8), b)))
+		
+		Log("Final color integer: 0x" & IntToHex32(colorInt))
 		
 		Return colorInt
 		
@@ -478,44 +417,7 @@ Sub SetColorPickerColor(cp As ColorPicker, colorInt As Int)
 End Sub
 
 
-' Alternative method using Color.rgb with opacity if you need alpha support
-'Sub SetColorPickerColorWithAlpha(cp As ColorPicker, colorInt As Int)
-'	Try
-'		' Extract ARGB components from the integer
-'		Dim alpha As Double = Bit.And(0xFF, Bit.UnsignedShiftRight(colorInt, 24)) / 255.0
-'		Dim red As Int = Bit.And(0xFF, Bit.UnsignedShiftRight(colorInt, 16))
-'		Dim green As Int = Bit.And(0xFF, Bit.UnsignedShiftRight(colorInt, 8))
-'		Dim blue As Int = Bit.And(0xFF, colorInt)
-'		
-'		' Create JavaFX Color object with opacity
-'		Dim jo As JavaObject
-'		jo.InitializeStatic("javafx.scene.paint.Color")
-'		Dim fxColor As Object = jo.RunMethod("rgb", Array As Object(red, green, blue, alpha))
-'		
-'		cp.SelectedColor = fxColor
-'		
-'	Catch
-'		Log("Error setting ColorPicker color with alpha: " & LastException.Message)
-'		SetColorPickerColor(cp, colorInt) ' Fallback to non-alpha version
-'	End Try
-'End Sub
 
-' Alternative simpler approach using fx.Colors if available
-'Sub SetColorPickerColorSimple(cp As ColorPicker, colorInt As Int)
-'	Try
-'		' Extract RGB components
-'		Dim red As Int = Bit.And(0xFF, Bit.UnsignedShiftRight(colorInt, 16))
-'		Dim green As Int = Bit.And(0xFF, Bit.UnsignedShiftRight(colorInt, 8))
-'		Dim blue As Int = Bit.And(0xFF, colorInt)
-'		
-'		' Use fx.Colors.RGB if available
-'		cp.SelectedColor = fx.Colors.RGB(red, green, blue)
-'		
-'	Catch
-'		Log("Error setting ColorPicker color (simple): " & LastException.Message)
-'		cp.SelectedColor = fx.Colors.White
-'	End Try
-'End Sub
 
 ' Updated ColorToHex function (this one was already correct)
 Sub ColorToHex(clr As Int) As String
@@ -553,27 +455,84 @@ Sub IntToHex(value As Int) As String
 	Return hexChars.SubString2(high, high + 1) & hexChars.SubString2(low, low + 1)
 End Sub
 
+' Helper function to convert full 32-bit integer to 8-digit hex string
+Sub IntToHex32(value As Int) As String
+	Dim hexChars As String = "0123456789ABCDEF"
+	Dim result As String = ""
+	
+	' Convert each byte (8 bits) to 2 hex digits
+	For i = 3 To 0 Step -1
+		Dim byteValue As Int = Bit.And(0xFF, Bit.UnsignedShiftRight(value, i * 8))
+		Dim high As Int = Bit.And(0xF, Bit.UnsignedShiftRight(byteValue, 4))
+		Dim low As Int = Bit.And(0xF, byteValue)
+		result = result & hexChars.SubString2(high, high + 1) & hexChars.SubString2(low, low + 1)
+	Next
+	
+	Return result
+End Sub
+
+' Debug function to test color conversion
+Sub TestColorConversion
+	' Test with yellow color (0xFFFFFF00)
+	Dim yellowInt As Int = 0xFFFFFF00
+	Dim yellowB4X As String = ColorToB4X(yellowInt)
+	Log("Yellow test - Original: 0x" & IntToHex32(yellowInt) & ", B4X: " & yellowB4X)
+	
+	' Test with red color (0xFFFF0000)
+	Dim redInt As Int = 0xFFFF0000
+	Dim redB4X As String = ColorToB4X(redInt)
+	Log("Red test - Original: 0x" & IntToHex32(redInt) & ", B4X: " & redB4X)
+	
+	' Test with green color (0xFF00FF00)
+	Dim greenInt As Int = 0xFF00FF00
+	Dim greenB4X As String = ColorToB4X(greenInt)
+	Log("Green test - Original: 0x" & IntToHex32(greenInt) & ", B4X: " & greenB4X)
+	
+	' Test with blue color (0xFF0000FF)
+	Dim blueInt As Int = 0xFF0000FF
+	Dim blueB4X As String = ColorToB4X(blueInt)
+	Log("Blue test - Original: 0x" & IntToHex32(blueInt) & ", B4X: " & blueB4X)
+	
+	' Test with the specific blue color from your example (R:26, G:51, B:153)
+	Dim testBlueInt As Int = 0xFF1A3399
+	Dim testBlueB4X As String = ColorToB4X(testBlueInt)
+	Log("Test Blue (1A3399) - Original: 0x" & IntToHex32(testBlueInt) & ", B4X: " & testBlueB4X)
+	
+	' Test with original theme colors to verify format
+	Dim originalYellowInt As Int = 0xFFAF912B
+	Dim originalYellowB4X As String = ColorToB4X(originalYellowInt)
+	Log("Original Yellow (AF912B) - Original: 0x" & IntToHex32(originalYellowInt) & ", B4X: " & originalYellowB4X)
+	
+	' Test with teal color (0xFF008080) to verify it works
+	Dim tealInt As Int = 0xFF008080
+	Dim tealB4X As String = ColorToB4X(tealInt)
+	Log("Teal test (008080) - Original: 0x" & IntToHex32(tealInt) & ", B4X: " & tealB4X)
+End Sub
+
 
 
 ' Updated ColorToB4X function to handle the conversion properly
 Sub ColorToB4X(colorInt As Int) As String
 	Try
-		' Extract RGB components
+		' Extract RGB components from ARGB integer (GetColorPickerValue returns ARGB format)
+		' The colorInt is in format: AAAAAAAA RRRRRRRR GGGGGGGG BBBBBBBB
 		Dim red As Int = Bit.And(0xFF, Bit.UnsignedShiftRight(colorInt, 16))
 		Dim green As Int = Bit.And(0xFF, Bit.UnsignedShiftRight(colorInt, 8))
 		Dim blue As Int = Bit.And(0xFF, colorInt)
 		
-		' Convert to B4X color format (0x00RRGGBB)
-		Dim hexR As String = IntToHex(red)
-		Dim hexG As String = IntToHex(green)
+		' Convert to B4X color format - B4X IDE expects BGR format (Blue-Green-Red)
+		' Format: 0x00BBGGRR (Blue-Green-Red order, not RGB)
 		Dim hexB As String = IntToHex(blue)
+		Dim hexG As String = IntToHex(green)
+		Dim hexR As String = IntToHex(red)
 		
 		' Pad with zeros if needed
-		If hexR.Length = 1 Then hexR = "0" & hexR
-		If hexG.Length = 1 Then hexG = "0" & hexG
 		If hexB.Length = 1 Then hexB = "0" & hexB
+		If hexG.Length = 1 Then hexG = "0" & hexG
+		If hexR.Length = 1 Then hexR = "0" & hexR
 		
-		Return "0x00" & hexR & hexG & hexB
+		' Use BGR format: 0x00BBGGRR (this is what the IDE expects)
+		Return "0x00" & hexB & hexG & hexR
 		
 	Catch
 		Log("Error in ColorToB4X: " & LastException.Message)
@@ -581,35 +540,7 @@ Sub ColorToB4X(colorInt As Int) As String
 	End Try
 End Sub
 
-'' Helper function To map preset keys To ColorPicker objects
-'Sub GetColorPickerByKey(key As String) As ColorPicker
-'	Select key
-'		Case "bg-color"
-'			Return cpBgColor
-'		Case "text-color"
-'			Return cpTextColor
-'		Case "line-numbers-color"
-'			Return cpLineNumbersColor
-'		Case "line-numbers-bg"
-'			Return cpLineNumbersBg
-'		Case "comment-color"
-'			Return cpCommentColor
-'		Case "keyword-color"
-'			Return cpKeywordColor
-'		Case "string-color"
-'			Return cpStringColor
-'		Case "number-color"
-'			Return cpNumberColor
-'		Case "type-color"
-'			Return cpTypeColor
-'		Case "identifier-color"
-'			Return cpIdentifierColor
-'		Case "operator-color"
-'			Return cpOperatorColor
-'		Case Else
-'			Return Null
-'	End Select
-'End Sub
+
 
 
 ' Fixed SaveThemeFile method
@@ -621,9 +552,6 @@ Sub SaveThemeFile(themeName As String)
 		
 		' Get colors from the actual ColorPicker objects
 		For Each key As String In ColorPickers.Keys
-'			Log(key)
-'			Dim cp As ColorPicker = ColorPickers.Get(key)
-'			colors.Put(key, ColorToB4X(cp.SelectedColor))
 			Select key
 				Case "bg-color"
 					colors.Put(key,ColorToB4X(GetColorPickerValue(cpBgColor)))
@@ -679,21 +607,11 @@ Sub SaveThemeFile(themeName As String)
 	</Category>
 </UserSettings>"$
 		
-		' Use FileChooser for save dialog (change ShowOpen to ShowSaveDialog)
-'		Dim fc As FileChooser
-'		fc.Initialize
-'		fc.Title = "Save Theme File"
-'		fc.InitialFileName = themeName & ".vssettings"
-
-'		fc.InitialDirectory = $"C:\Users\${username}\Documents"$
-'		fc.SetExtensionFilter("Theme Files", Array As String("*.vssettings"))
-
-		'Dim result As Object = fc.ShowOpen(MainForm) ' Try this first
-
+		' Use DirectoryChooser for save dialog
 		Dim d As DirectoryChooser
 		d.Initialize
 		Dim username As String = GetSystemProperty("user.name", "default")
-		d.InitialDirectory = $"C:\Users\${username}\Pictures"$
+		d.InitialDirectory = $"C:\Users\${username}\Desktop"$
 		Dim result As Object = d.Show(MainForm)
 		
 		Log(result)
@@ -713,12 +631,10 @@ Sub SaveThemeFile(themeName As String)
 			lblStatus.TextColor = xui.Color_red
 		
 		End If
-'		
-	Catch
 		
+	Catch
 		lblStatus.Text = "Error saving theme: " & LastException.Message
 		lblStatus.TextColor = xui.Color_red
-		
 		Log("Error saving theme: " & LastException.Message)
 	End Try
 
